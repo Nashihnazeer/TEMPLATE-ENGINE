@@ -28,6 +28,7 @@ import {
 
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { SupabaseMediaUpload } from "@/components/supabase-media-upload";
+import { responsiveLayoutStyles, responsivePositionStyle, responsiveCanvasHeight } from "@/components/responsive-layout";
 
 const sectionLabels: Record<SectionType, string> = {
   hero: "Hero",
@@ -1201,7 +1202,7 @@ export function TemplateDashboard({
             className="h-full min-h-0 overflow-y-scroll overscroll-y-contain rounded-3xl border border-black/10 bg-[#F8F7F2] p-1.5 shadow-inner sm:min-h-[640px] sm:p-4 md:min-h-0 md:p-7"
           >
             <div
-              className="mx-auto w-full origin-top [zoom:0.38] sm:[zoom:0.45] md:[zoom:0.94]"
+              className="mx-auto w-[390px] max-w-none origin-top [zoom:0.38] sm:w-[768px] sm:[zoom:0.45] md:w-full md:[zoom:0.94]"
             >
               <Preview config={config} />
             </div>
@@ -3130,6 +3131,7 @@ function Preview({
       className="overflow-hidden rounded-2xl"
       data-preview-root
     >
+      <style dangerouslySetInnerHTML={{ __html: responsiveLayoutStyles }} />
       {/* NAVIGATION */}
       <div
         className="sticky top-3 z-50 mx-3 flex min-h-[58px] items-center justify-between rounded-2xl border border-white/20 px-5 text-xs font-bold shadow-lg backdrop-blur-md"
@@ -3691,47 +3693,29 @@ function LiveSpecialPreview({
     Math.min(1400, layout.height ?? 620)
   );
 
-  const styleFor = (
-    element:
-      | "eyebrow"
-      | "heading"
-      | "body"
-      | "actions"
-      | "cards",
-    defaults: {
-      x: number;
-      y: number;
-      width?: number;
-      fontSize?: number;
-    }
-  ): React.CSSProperties => {
-    const position = layout[element] ?? defaults;
-
-    return {
-      position: "absolute",
-      left: `${Math.max(0, Math.min(100, position.x ?? defaults.x))}%`,
-      top: `${Math.max(0, Math.min(100, position.y ?? defaults.y))}%`,
-      transform: "translate(-50%, -50%)",
-      width:
-        position.width !== undefined
-          ? `${Math.max(5, Math.min(100, position.width))}%`
-          : undefined,
-      fontSize:
-        position.fontSize !== undefined
-          ? `${Math.max(10, Math.min(160, position.fontSize))}px`
-          : undefined,
-      zIndex: 10,
-    };
-  };
-
   const cards = content.cards ?? [];
 
+  const styleFor = (
+    element: string,
+    defaults: { x: number; y: number; width?: number; height?: number; fontSize?: number; zIndex?: number; scale?: number }
+  ): CSSProperties =>
+    responsivePositionStyle(
+      (layout as Record<string, HeroElementPosition | undefined>)[element],
+      defaults
+    );
+
+
+  const canvasStyle = responsiveCanvasHeight(
+    height,
+    [layout.eyebrow, layout.heading, layout.body, layout.actions, layout.cards],
+    420,
+    2400
+  );
   return (
     <section
-      className="relative w-full overflow-hidden border-t border-black/5"
+      className="relative w-full overflow-visible border-t border-black/5"
       style={{
-        minHeight: `${height}px`,
-        height: `${height}px`,
+        ...canvasStyle,
         background: section.background,
         backgroundImage: ((section.backgroundImage ?? backgroundImage) ?? backgroundImage)
           ? `linear-gradient(rgb(255 255 255 / 0.76), rgb(255 255 255 / 0.76)), url("${(section.backgroundImage ?? backgroundImage) ?? backgroundImage}")`
@@ -3746,6 +3730,7 @@ function LiveSpecialPreview({
       >
         {content.eyebrow && (
           <div
+            className="responsive-position-element"
             style={styleFor("eyebrow", {
               x: 20,
               y: 15,
@@ -3781,6 +3766,7 @@ function LiveSpecialPreview({
 
         {content.body && (
           <div
+            className="responsive-position-element"
             style={styleFor("body", {
               x: 50,
               y: 39,
@@ -3796,12 +3782,12 @@ function LiveSpecialPreview({
 
         {content.actions && content.actions.length > 0 && (
           <div
+            className="responsive-position-element flex flex-wrap gap-3"
             style={styleFor("actions", {
               x: 50,
               y: 51,
               width: 55,
             })}
-            className="flex flex-wrap gap-3"
           >
             {content.actions.map((action, index) => (
               <PreviewAction
@@ -3816,12 +3802,12 @@ function LiveSpecialPreview({
 
         {section.type === "faq" ? (
           <div
+            className="responsive-position-element grid gap-3"
             style={styleFor("cards", {
               x: 50,
               y: 73,
               width: 72,
             })}
-            className="grid gap-3"
           >
             {cards.map((card) => (
               <div
@@ -3842,12 +3828,12 @@ function LiveSpecialPreview({
           </div>
         ) : (
           <div
+            className="responsive-position-element grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3"
             style={styleFor("cards", {
               x: 50,
               y: 72,
               width: 84,
             })}
-            className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3"
           >
             {cards.map((card) => (
               <article
@@ -3898,40 +3884,29 @@ function LiveContentPreview({
     Math.max(min, Math.min(max, value));
 
   const styleFor = (
-    element:
-      | "eyebrow"
-      | "heading"
-      | "body"
-      | "media"
-      | "actions"
-      | "bullets"
-      | "stat"
-      | "cards",
-    defaults: {
-      x: number;
-      y: number;
-      width?: number;
-      height?: number;
-      fontSize?: number;
-    }
-  ): CSSProperties => {
-    const position = layout[element] ?? defaults;
-    return {
-      left: `${clamp(position.x ?? defaults.x, 0, 100)}%`,
-      top: `${clamp(position.y ?? defaults.y, 0, 100)}%`,
-      width: position.width
-        ? `${clamp(position.width, 5, 100)}%`
-        : undefined,
-      height: position.height
-        ? `${clamp(position.height, 5, 100)}%`
-        : undefined,
-      fontSize: position.fontSize
-        ? `${clamp(position.fontSize, 8, 140)}px`
-        : undefined,
-      maxWidth: "calc(100% - 24px)",
-      boxSizing: "border-box",
-    };
-  };
+    element: string,
+    defaults: { x: number; y: number; width?: number; height?: number; fontSize?: number; zIndex?: number; scale?: number }
+  ): CSSProperties =>
+    responsivePositionStyle(
+      (layout as Record<string, HeroElementPosition | undefined>)[element],
+      defaults
+    );
+
+  const canvasStyle = responsiveCanvasHeight(
+    Math.max(420, Math.min(1400, height)),
+    [
+      layout.eyebrow,
+      layout.heading,
+      layout.body,
+      layout.media,
+      layout.actions,
+      layout.bullets,
+      layout.stat,
+      layout.cards,
+    ],
+    420,
+    2400
+  );
 
   const normalActions = (content.actions ?? []).filter(
     (action) => !action.position
@@ -3942,10 +3917,9 @@ function LiveContentPreview({
 
   return (
     <div
-      className="relative overflow-hidden border-t border-black/5"
+      className="relative overflow-visible border-t border-black/5"
       style={{
-        minHeight: `${height}px`,
-        height: `${height}px`,
+        ...canvasStyle,
         background: section.background,
         backgroundImage: ((section.backgroundImage ?? backgroundImage) ?? backgroundImage)
           ? `linear-gradient(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.35)), url("${(section.backgroundImage ?? backgroundImage) ?? backgroundImage}")`
@@ -3957,13 +3931,12 @@ function LiveContentPreview({
       <div
         className="relative mx-auto h-full w-full max-w-7xl px-5 sm:px-8"
         style={{
-          minHeight: `${height}px`,
-          height: `${height}px`,
+          ...canvasStyle,
         }}
       >
       {content.eyebrow && (
         <div
-          className="absolute -translate-x-1/2 -translate-y-1/2"
+          className="absolute responsive-position-element"
           style={styleFor("eyebrow", { x: 20, y: 17, width: 55 })}
         >
           <p
@@ -3976,7 +3949,7 @@ function LiveContentPreview({
       )}
 
       <div
-        className="absolute -translate-x-1/2 -translate-y-1/2"
+        className="absolute responsive-position-element"
         style={styleFor("heading", {
           x: 25,
           y: 35,
@@ -3997,7 +3970,7 @@ function LiveContentPreview({
 
       {content.body && (
         <div
-          className="absolute -translate-x-1/2 -translate-y-1/2"
+          className="absolute responsive-position-element"
           style={styleFor("body", {
             x: 25,
             y: 55,
@@ -4016,7 +3989,7 @@ function LiveContentPreview({
 
       {content.bullets && content.bullets.length > 0 && (
         <div
-          className="absolute -translate-x-1/2 -translate-y-1/2"
+          className="absolute responsive-position-element"
           style={styleFor("bullets", { x: 25, y: 73, width: 45 })}
         >
           <ul className="grid gap-2 sm:grid-cols-2">
@@ -4040,7 +4013,7 @@ function LiveContentPreview({
 
       {content.stat && (
         <div
-          className="absolute -translate-x-1/2 -translate-y-1/2 border-l-2 pl-4"
+          className="absolute responsive-position-element border-l-2 pl-4"
           style={styleFor("stat", { x: 25, y: 84, width: 40 })}
         >
           <p className="text-3xl font-bold">{content.stat.value}</p>
@@ -4050,7 +4023,7 @@ function LiveContentPreview({
 
       {(normalActions.length > 0 || positionedActions.length > 0) && (
         <div
-          className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-wrap gap-2"
+          className="absolute responsive-position-element flex flex-wrap gap-2"
           style={styleFor("actions", { x: 25, y: 88, width: 45 })}
         >
           {normalActions.map((action, index) => (
@@ -4067,11 +4040,16 @@ function LiveContentPreview({
       {positionedActions.map((action, index) => (
         <div
           key={`content-positioned-${action.label}-${index}`}
-          className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2"
-          style={{
-            left: `${clamp(action.position?.x ?? 50, 0, 100)}%`,
-            top: `${clamp(action.position?.y ?? 50, 0, 100)}%`,
-          }}
+          className="pointer-events-none responsive-position-element z-20"
+          style={responsivePositionStyle(
+            action.position
+              ? {
+                  x: action.position.x,
+                  y: action.position.y,
+                }
+              : undefined,
+            { x: 50, y: 50, width: 30, zIndex: 20 }
+          )}
         >
           <PreviewAction
             action={action}
@@ -4083,7 +4061,7 @@ function LiveContentPreview({
 
       {hasMediaSource(section.media?.src) && (
         <div
-          className="absolute -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-3xl"
+          className="absolute responsive-position-element overflow-hidden rounded-3xl"
           style={styleFor("media", {
             x: 76,
             y: 50,
@@ -4097,7 +4075,7 @@ function LiveContentPreview({
 
       {content.cards && content.cards.length > 0 && (
         <div
-          className="absolute -translate-x-1/2 -translate-y-1/2 grid gap-4 sm:grid-cols-2"
+          className="absolute responsive-position-element grid gap-4 sm:grid-cols-2"
           style={styleFor("cards", { x: 75, y: 82, width: 42 })}
         >
           {content.cards.slice(0, 4).map((card, index) => (
@@ -4175,81 +4153,8 @@ function LiveHeroPreview({
 
   const positionStyle = (
     position: HeroElementPosition | undefined,
-    defaults: {
-      x: number;
-      y: number;
-      width?: number;
-      height?: number;
-      fontSize?: number;
-      zIndex?: number;
-    }
-  ): CSSProperties => {
-    const x = Math.max(
-      0,
-      Math.min(
-        100,
-        position?.x ?? defaults.x
-      )
-    );
-
-    const y = Math.max(
-      0,
-      Math.min(
-        100,
-        position?.y ?? defaults.y
-      )
-    );
-
-    return {
-      position: "absolute",
-      left: `${x}%`,
-      top: `${y}%`,
-      width:
-        position?.width !== undefined
-          ? `${Math.max(
-              5,
-              Math.min(
-                100,
-                position.width
-              )
-            )}%`
-          : defaults.width !== undefined
-            ? `${defaults.width}%`
-            : undefined,
-      height:
-        position?.height !== undefined
-          ? `${Math.max(
-              5,
-              Math.min(
-                100,
-                position.height
-              )
-            )}%`
-          : defaults.height !== undefined
-            ? `${defaults.height}%`
-            : undefined,
-      fontSize:
-        position?.fontSize !== undefined
-          ? `${Math.max(
-              8,
-              Math.min(
-                140,
-                position.fontSize
-              )
-            )}px`
-          : defaults.fontSize !== undefined
-            ? `${defaults.fontSize}px`
-            : undefined,
-      transform:
-        "translate(-50%, -50%)",
-      zIndex:
-        position?.zIndex ??
-        defaults.zIndex ??
-        1,
-      maxWidth: "calc(100% - 24px)",
-      boxSizing: "border-box",
-    };
-  };
+    defaults: { x: number; y: number; width?: number; height?: number; fontSize?: number; zIndex?: number; scale?: number }
+  ): CSSProperties => responsivePositionStyle(position, defaults);
 
   const normalActions = (
     section.content.actions ?? []
@@ -4259,9 +4164,16 @@ function LiveHeroPreview({
     section.content.actions ?? []
   ).filter((action) => action.position);
 
+
+  const canvasStyle = responsiveCanvasHeight(
+    configuredHeight,
+    [hero.eyebrow, hero.heading, hero.body, hero.media, hero.actions],
+    420,
+    2400
+  );
   return (
     <section
-      className="relative w-full overflow-hidden border-t border-black/5"
+      className="relative w-full overflow-visible border-t border-black/5"
       style={{
         minHeight: `${canvasHeight}px`,
         background: section.background,
@@ -4301,6 +4213,7 @@ function LiveHeroPreview({
         )}
 
         <div
+          className="responsive-position-element"
           style={positionStyle(
             hero.heading,
             {
