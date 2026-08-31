@@ -6,3 +6,25 @@
 html, body { margin: 0; min-height: 100%; overflow-x: hidden; }
 body { -webkit-font-smoothing: antialiased; }
 ::selection { background: #E15D3F; color: white; }
+[data-live-preview-scroll] {
+  min-height: 100%;
+}
+
+[data-live-preview-scroll]::-webkit-scrollbar {
+  width: 10px;
+}
+
+[data-live-preview-scroll]::-webkit-scrollbar-track {
+  background: #e2e8f0;
+  border-radius: 999px;
+}
+
+[data-live-preview-scroll]::-webkit-scrollbar-thumb {
+  background: #64748b;
+  border-radius: 999px;
+  border: 2px solid #e2e8f0;
+}
+
+[data-live-preview-scroll]::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
